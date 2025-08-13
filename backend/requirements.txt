@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+datamodel-code-generator
+python-multipart
+mangum
+# Add other Python dependencies here

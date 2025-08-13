@@ -1,0 +1,50 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.9
+      nodejs: 16
+    commands:
+      - echo "Installing dependencies..."
+      - pip install aws-sam-cli
+      # Install Python dependencies
+      - pip install -r backend/requirements.txt
+      # Install Node.js dependencies for the frontend
+      - cd frontend
+      - npm install
+      - cd ..
+
+  pre_build:
+    commands:
+      - echo "Generating API client..."
+      # Run the script to generate openapi.json and the TypeScript client
+      - python backend/src/generate_api_client.py
+
+  build:
+    commands:
+      - echo "Building the React application..."
+      - cd frontend
+      - npm run build
+      - cd ..
+      - echo "Packaging the backend application..."
+      - sam package \
+          --template-file infrastructure/backend-stack.yml \
+          --s3-bucket $PIPELINE_ARTIFACT_BUCKET \
+          --output-template-file packaged-backend-stack.yml
+
+  post_build:
+    commands:
+      - echo "Build completed on `date`"
+
+artifacts:
+  files:
+    - '**/*'
+  base-directory: 'frontend/build'
+  name: FrontendBuildArtifact
+
+  secondary-artifacts:
+    BackendBuildArtifact:
+      files:
+        - packaged-backend-stack.yml
+      base-directory: '.'
